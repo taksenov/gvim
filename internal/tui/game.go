@@ -17,12 +17,16 @@ import (
 // 25 мс незаметны, но их хватает, чтобы «ESC [ A» дошёл вторым чтением.
 const escWait = 25 * time.Millisecond
 
+// defaultMessage — строка под картой, если интерфейсу не сказали другого
+// (новая сессия против продолжения старой).
+const defaultMessage = "мир скрыт туманом — шагайте, чтобы открыть карту"
+
 // Run — игровой цикл: ввод → транзакция в движке → отрисовка.
 //
 // Цикл событийный, а не по таймеру: кадр перерисовывается после каждой
 // команды или изменения размера окна. В игре нет анимации, поэтому
 // постоянный FPS только жег бы батарею.
-func Run(eng *engine.Engine, journalPath string) error {
+func Run(eng *engine.Engine, journalPath, message string) error {
 	term, err := Open()
 	if err != nil {
 		return err
@@ -36,7 +40,9 @@ func Run(eng *engine.Engine, journalPath string) error {
 	defer signal.Stop(winch)
 
 	renderer := NewRenderer()
-	message := "мир скрыт туманом — шагайте, чтобы открыть карту"
+	if message == "" {
+		message = defaultMessage
+	}
 
 	var (
 		pending []byte           // хвост, который может быть началом стрелки

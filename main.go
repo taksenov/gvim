@@ -32,6 +32,10 @@ func run(args []string) error {
 	switch args[0] {
 	case "run":
 		return runGame(args[1:])
+	case "resume":
+		return runResume(args[1:])
+	case "sessions":
+		return runSessions(args[1:])
 	case "replay":
 		return runReplay(args[1:], false)
 	case "verify":
@@ -50,6 +54,8 @@ func usage() {
 
 Использование:
   %s run [флаги]           новая сессия
+  %s resume [журнал]       продолжить сессию (без аргумента — последнюю)
+  %s sessions [флаги]      список сессий
   %s replay <журнал>       проиграть журнал транзакций
   %s verify <журнал>       проиграть журнал и проверить хеши
 
@@ -60,7 +66,7 @@ func usage() {
   Esc       выход
 
 Флаги run:
-`, appName, appName, appName, appName)
+`, appName, appName, appName, appName, appName, appName)
 	fs, _ := newRunFlags()
 	fs.SetOutput(os.Stderr)
 	fs.PrintDefaults()
@@ -124,7 +130,8 @@ func runGame(args []string) error {
 
 	path := vals.journalPath
 	if path == "" {
-		path = filepath.Join("sessions", fmt.Sprintf("gvim-%d-%s.jsonl", seed, time.Now().Format("20060102-150405")))
+		name := fmt.Sprintf("gvim-%d-%s.jsonl", seed, time.Now().Format("20060102-150405"))
+		path = filepath.Join(journal.DefaultDir, name)
 	}
 
 	eng, err := engine.New(engine.Config{Rules: rules, Seed: seed})
@@ -147,15 +154,20 @@ func runGame(args []string) error {
 	defer writer.Close()
 	eng.AttachSink(writer)
 
-	if err := tui.Run(eng, writer.Path()); err != nil {
+	if err := tui.Run(eng, writer.Path(), ""); err != nil {
 		return err
 	}
-
-	st := eng.State()
-	fmt.Printf("\nсессия записана: %s\n", writer.Path())
-	fmt.Printf("клетка %s, ход %d, шагов %d/%d, открыто клеток %d\n",
-		st.Player, st.Turn, st.Steps, rules.MaxSteps, st.ExploredCount())
-	fmt.Printf("транзакций: %d, финальный хеш состояния: %s\n", writer.Count(), engine.ShortHash(st.Hash()))
-	fmt.Printf("проверить журнал: %s verify %s\n", appName, writer.Path())
+	printSummary(eng, writer.Path(), writer.Count())
 	return nil
+}
+
+// printSummary печатает итог сессии — общий для run и resume.
+func printSummary(eng *engine.Engine, path string, txCount int) {
+	st := eng.State()
+	fmt.Printf("\nсессия: %s\n", path)
+	fmt.Printf("клетка %s, ход %d, шагов %d/%d, открыто клеток %d\n",
+		st.Player, st.Turn, st.Steps, eng.Rules().MaxSteps, st.ExploredCount())
+	fmt.Printf("транзакций: %d, финальный хеш состояния: %s\n", txCount, engine.ShortHash(st.Hash()))
+	fmt.Printf("проверить журнал:   %s verify %s\n", appName, path)
+	fmt.Printf("вернуться в сессию: %s resume %s\n", appName, path)
 }

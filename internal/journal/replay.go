@@ -12,8 +12,12 @@ type Result struct {
 	Header       Header
 	Transactions []engine.Transaction
 	State        *engine.GameState
-	Commits      int
-	Rejects      int
+	// Engine — движок, восстановленный в конечном состоянии сессии.
+	// Replay его отдаёт, чтобы continue-сессии (journal.Resume) не пришлось
+	// проигрывать журнал второй раз.
+	Engine  *engine.Engine
+	Commits int
+	Rejects int
 }
 
 // Replay восстанавливает сессию из журнала транзакций.
@@ -78,6 +82,7 @@ func Replay(path string) (*Result, error) {
 	}
 
 	res.State = eng.State()
+	res.Engine = eng
 	return res, nil
 }
 
