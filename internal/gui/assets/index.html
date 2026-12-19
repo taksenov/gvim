@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gvim</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main id="game">
+    <canvas id="map" aria-label="карта мира"></canvas>
+    <footer id="hud">
+      <div id="status" class="status">загрузка…</div>
+      <div id="message" class="message"></div>
+      <div class="hint-row">
+        <span id="hint" class="hint"></span>
+        <button id="quit" type="button" title="выход (Esc)">выход</button>
+      </div>
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

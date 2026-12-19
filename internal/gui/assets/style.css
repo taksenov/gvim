@@ -1,0 +1,62 @@
+:root {
+  --bg: #0d1117;
+  --fog: #161c24;
+  --status: #e6edf3;
+  --message: #f0b429;
+  --hint: #8b949e;
+  --font: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--status);
+  font-family: var(--font);
+  overflow: hidden;
+}
+
+#game {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+#map {
+  flex: 1 1 auto;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  image-rendering: pixelated;
+}
+
+#hud {
+  flex: 0 0 auto;
+  padding: 6px 10px 8px;
+  border-top: 1px solid #21262d;
+  background: #0a0e13;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre;
+  overflow: hidden;
+}
+
+.status { color: var(--status); }
+.message { color: var(--message); min-height: 1.5em; }
+.hint-row { display: flex; align-items: center; gap: 12px; }
+.hint { color: var(--hint); flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
+
+#quit {
+  flex: 0 0 auto;
+  font: inherit;
+  color: var(--hint);
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+#quit:hover { color: var(--status); border-color: #8b949e; }
