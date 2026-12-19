@@ -7,15 +7,20 @@ import (
 	"os"
 
 	"gvim/internal/engine"
+	"gvim/internal/gui"
 	"gvim/internal/journal"
 	"gvim/internal/tui"
 )
 
 // runResume — возврат в сессию: восстановить состояние из журнала и
 // продолжить писать в тот же файл. Без аргумента берётся последняя сессия.
+// Флаг -gui продолжает её в окне (GUI) вместо терминала.
 func runResume(args []string) error {
 	fs := flag.NewFlagSet("resume", flag.ContinueOnError)
 	dir := fs.String("dir", journal.DefaultDir, "каталог журналов для поиска последней сессии")
+	useGUI := fs.Bool("gui", false, "продолжить в отдельном окне (GUI) вместо терминала")
+	addr := fs.String("addr", "127.0.0.1:0", "адрес локального сервера GUI; 0 — свободный порт")
+	noOpen := fs.Bool("no-open", false, "не открывать окно браузера автоматически")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -50,7 +55,17 @@ func runResume(args []string) error {
 		res.Header.Seed, res.State.Player, res.State.Turn, res.State.Steps,
 		res.Header.Rules.MaxSteps, len(res.Transactions))
 
-	if err := tui.Run(res.Engine, res.Writer.Path(), res.ContinueMessage()); err != nil {
+	if *useGUI {
+		if err := gui.Serve(gui.Options{
+			Engine:      res.Engine,
+			JournalPath: res.Writer.Path(),
+			Message:     res.ContinueMessage(),
+			Addr:        *addr,
+			OpenBrowser: !*noOpen,
+		}); err != nil {
+			return err
+		}
+	} else if err := tui.Run(res.Engine, res.Writer.Path(), res.ContinueMessage()); err != nil {
 		return err
 	}
 	printSummary(res.Engine, res.Writer.Path(), res.Writer.Count())
