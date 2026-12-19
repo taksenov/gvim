@@ -1,0 +1,126 @@
+##############
+#     OS     #
+##############
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+
+# Общие скрытые файлы
+*.swp
+*.swo
+*.tmp
+
+###########################
+#     IDE И РЕДАКТОРЫ     #
+###########################
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# JetBrains (IntelliJ IDEA, PyCharm, PhpStorm и т.д.)
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Eclipse
+.project
+.classpath
+.c9/
+.settings/
+bin/
+tmp/
+*.log
+
+# NetBeans
+nbproject/private/
+build/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# Sublime Text
+*.sublime-workspace
+*.sublime-project
+
+# Xcode
+*.xcworkspace
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+*.xcodeproj/
+*.xcuserdata/
+DerivedData/
+build/
+
+# Visual Studio
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.ncb
+*.sdf
+*.opensdf
+*.cachefile
+*.vcxproj.user
+*.pdb
+*.tlog
+*.log
+*.dbmdl
+
+# Atom
+.atom/
+*.atom/
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# Vim
+*.swp
+*.swo
+*.vimbackup
+*.vimswap
+*.vimundo
+
+##################
+#     ПРОЧЕЕ     #
+##################
+
+# Node.js
+node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+
+# Logs
+*.log
+
+##############################################
+#     СЕКЦИЯ ДЛЯ ПОЛЬЗОВАТЕЛЬСКИХ ПРАВИЛ     #
+##############################################
+
+# !README.md
+
+### Helm ###
+# Chart dependencies
+**/charts/*.tgz
+
