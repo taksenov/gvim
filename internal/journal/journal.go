@@ -39,11 +39,12 @@ type Header struct {
 // Каждая запись сбрасывается на диск сразу: если игру убить SIGKILL,
 // журнал останется валидным до последней команды.
 type Writer struct {
-	f      *os.File
-	enc    *json.Encoder
-	path   string
-	header Header
-	count  int
+	f        *os.File
+	enc      *json.Encoder
+	path     string
+	header   Header
+	count    int
+	repaired int64 // сколько байт оборванного хвоста отрезано при Open
 }
 
 // Create создаёт (перезаписывает) журнал и пишет шапку.
@@ -73,6 +74,97 @@ func Create(path string, hdr Header) (*Writer, error) {
 
 // Path — путь к файлу журнала.
 func (w *Writer) Path() string { return w.path }
+
+// Open открывает существующий журнал на дозапись — так сессия продолжается
+// после выхода из игры.
+//
+// Журнал проверяется целиком (шапка, seq, цепочка хешей): дозаписывать в
+// испорченный файл нельзя, иначе продолжение сессии станет недоказуемым.
+// Исключение — оборванный хвост: если процесс убили посреди записи, последняя
+// недописанная строка отрезается (см. Repaired), а всё до неё остаётся.
+func Open(path string) (*Writer, error) {
+	repaired, err := trimTornTail(path)
+	if err != nil {
+		return nil, err
+	}
+	rec, err := Read(path)
+	if err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return nil, fmt.Errorf("журнал: %w", err)
+	}
+	return &Writer{
+		f:        f,
+		enc:      json.NewEncoder(f),
+		path:     path,
+		header:   rec.Header,
+		count:    len(rec.Transactions),
+		repaired: repaired,
+	}, nil
+}
+
+// Repaired — сколько байт оборванной последней записи пришлось отрезать
+// при открытии (0 — журнал был целым).
+func (w *Writer) Repaired() int64 { return w.repaired }
+
+// trimTornTail отрезает недописанную последнюю строку файла.
+//
+// WAL пишет запись одной строкой и сразу Sync: единственное, что может
+// остаться после аварии, — хвост последней строки без завершающего '\n'.
+// Всё, что до него, валидно, поэтому хвост отрезается, а не чинится.
+func trimTornTail(path string) (int64, error) {
+	f, err := os.OpenFile(path, os.O_RDWR, 0o644)
+	if err != nil {
+		return 0, fmt.Errorf("журнал: %w", err)
+	}
+	defer f.Close()
+
+	info, err := f.Stat()
+	if err != nil {
+		return 0, fmt.Errorf("журнал: %w", err)
+	}
+	size := info.Size()
+	if size == 0 {
+		return 0, nil
+	}
+
+	last := make([]byte, 1)
+	if _, err := f.ReadAt(last, size-1); err != nil {
+		return 0, fmt.Errorf("журнал: %w", err)
+	}
+	if last[0] == '\n' {
+		return 0, nil
+	}
+
+	const chunk = 64 << 10
+	buf := make([]byte, chunk)
+	for end := size; end > 0; {
+		start := end - chunk
+		if start < 0 {
+			start = 0
+		}
+		n := int(end - start)
+		if _, err := f.ReadAt(buf[:n], start); err != nil && !errors.Is(err, io.EOF) {
+			return 0, fmt.Errorf("журнал: %w", err)
+		}
+		if idx := bytes.LastIndexByte(buf[:n], '\n'); idx >= 0 {
+			keep := start + int64(idx) + 1
+			if err := f.Truncate(keep); err != nil {
+				return 0, fmt.Errorf("журнал: %w", err)
+			}
+			return size - keep, nil
+		}
+		end = start
+	}
+
+	// Ни одного перевода строки — в файле нет ни одной целой записи.
+	if err := f.Truncate(0); err != nil {
+		return 0, fmt.Errorf("журнал: %w", err)
+	}
+	return size, nil
+}
 
 // Header — шапка, с которой создан журнал.
 func (w *Writer) Header() Header { return w.header }
