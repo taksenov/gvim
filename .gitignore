@@ -120,6 +120,10 @@ __pycache__/
 
 # !README.md
 
+### gvim ###
+# Журналы транзакций игровых сессий
+sessions/
+
 ### Helm ###
 # Chart dependencies
 **/charts/*.tgz
